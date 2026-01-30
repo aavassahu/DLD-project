@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Entry System DLD Simulation</title>
+    <style>
+        :root {
+            --color-bg: #1e1e1e;
+            --color-card: #2d2d2d;
+            --color-text: #e0e0e0;
+            --color-granted: #4CAF50; /* Green */
+            --color-denied: #F44336; /* Red */
+            --color-pending: #FFC107; /* Yellow */
+            --color-primary: #03A9F4; /* Blue */
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+        h1 {
+            color: var(--color-primary);
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .card {
+            background-color: var(--color-card);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        /* --- Status Section --- */
+        #entry-status {
+            text-align: center;
+            padding: 30px;
+            transition: background-color 0.3s, color 0.3s;
+            margin-bottom: 20px;
+        }
+        #status-text {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+        /* --- Input Section --- */
+        .input-group {
+            margin-bottom: 15px;
+            padding: 10px 0;
+            border-bottom: 1px solid #444;
+        }
+        .input-group:last-child {
+            border-bottom: none;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: var(--color-primary);
+        }
+        .toggle-switch, .id-input {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        /* Toggle Styling */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--color-granted); }
+        input:focus + .slider { box-shadow: 0 0 1px var(--color-granted); }
+        input:checked + .slider:before { transform: translateX(26px); }
+
+        /* ID Input Styling */
+        .id-input input[type="radio"] {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .id-input label {
+            background-color: #444;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-weight: normal;
+        }
+        .id-input input[type="radio"]:checked + label {
+            background-color: var(--color-primary);
+            color: white;
+        }
+
+        /* --- Logic Path Visualizer --- */
+        #logic-visualizer {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .logic-gate {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            border-radius: 5px;
+            background-color: #383838;
+        }
+        .gate-output {
+            margin-left: auto;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            min-width: 50px;
+            text-align: center;
+            transition: background-color 0.3s;
+        }
+        .gate-label {
+            font-style: italic;
+            color: #ccc;
+            margin-right: 15px;
+        }
+
+        /* Logic Signal Coloring (Dynamic) */
+        .signal-1 { background-color: var(--color-granted); color: #000; }
+        .signal-0 { background-color: var(--color-denied); color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Smart Entry System - DLD Project Simulation</h1>
+
+        <div class="card">
+            <h2>System Controls & User Input</h2>
+            
+            <div id="entry-status" class="card" style="background-color: var(--color-pending);">
+                <div id="status-text">PENDING</div>
+            </div>
+
+            <div class="input-group">
+                <label>Entered ID (E1 E0)</label>
+                <div class="id-input" id="entered-id-group">
+                    <input type="radio" name="E1E0" id="id-00" value="00" checked><label for="id-00">00</label>
+                    <input type="radio" name="E1E0" id="id-01" value="01"><label for="id-01">01</label>
+                    <input type="radio" name="E1E0" id="id-10" value="10"><label for="id-10">10</label>
+                    <input type="radio" name="E1E0" id="id-11" value="11"><label for="id-11">11</label>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Original ID (O1 O0) - *Simulated Authorized ID*</label>
+                <div class="toggle-switch">
+                    O1: <label class="switch"><input type="checkbox" id="O1" checked><span class="slider"></span></label>
+                    O0: <label class="switch"><input type="checkbox" id="O0"><span class="slider"></span></label>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="Correct_Time">Correct Time ($Correct\_Time$)</label>
+                <div class="toggle-switch">
+                    <label class="switch"><input type="checkbox" id="Correct_Time" checked><span class="slider"></span></label>
+                    <span id="time-status-text">Allowed</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="Space_Available">Space Available ($Space\_Available$)</label>
+                <div class="toggle-switch">
+                    <label class="switch"><input type="checkbox" id="Space_Available" checked><span class="slider"></span></label>
+                    <span id="space-status-text">Yes</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="Not_Entered">Not Entered ($Not\_Entered$)</label>
+                <div class="toggle-switch">
+                    <label class="switch"><input type="checkbox" id="Not_Entered" checked><span class="slider"></span></label>
+                    <span id="entered-status-text">First Attempt</span>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="card">
+            <h2>Digital Logic Path</h2>
+            <div id="logic-visualizer">
+                
+                <div class="logic-gate">
+                    <span class="gate-label">Upper Bit XOR ($O1 \oplus E1$)</span>
+                    <span id="U1A-output" class="gate-output"></span>
+                </div>
+
+                <div class="logic-gate">
+                    <span class="gate-label">Lower Bit XOR ($O0 \oplus E0$)</span>
+                    <span id="U1B-output" class="gate-output"></span>
+                </div>
+                
+                <div class="logic-gate">
+                    <span class="gate-label">ID Match Logic ($\overline{(U1:A \lor U1:B)}$) - **U2**</span>
+                    <span id="U2-output" class="gate-output"></span>
+                </div>
+
+                <div class="logic-gate">
+                    <span class="gate-label">ID & Time Check ($\text{U2} \land \text{Correct\_Time}$) - **U3**</span>
+                    <span id="U3-output" class="gate-output"></span>
+                </div>
+
+                <div class="logic-gate">
+                    <span class="gate-label">Capacity Check ($\text{Space\_Available} \land \text{Not\_Entered}$) - **U4**</span>
+                    <span id="U4-output" class="gate-output"></span>
+                </div>
+                
+                <div class="logic-gate" style="background-color: #1e1e1e; border: 2px solid var(--color-primary);">
+                    <span class="gate-label" style="color: var(--color-text);">Final Decision ($\text{U3} \land \text{U4}$) - **U5**</span>
+                    <span id="U5-output" class="gate-output" style="font-size: 1.2em;"></span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get all interactive elements
+        const inputs = {
+            O1: document.getElementById('O1'),
+            O0: document.getElementById('O0'),
+            E_Group: document.getElementById('entered-id-group'),
+            Correct_Time: document.getElementById('Correct_Time'),
+            Space_Available: document.getElementById('Space_Available'),
+            Not_Entered: document.getElementById('Not_Entered')
+        };
+
+        // Get all output elements
+        const outputs = {
+            U1A: document.getElementById('U1A-output'),
+            U1B: document.getElementById('U1B-output'),
+            U2: document.getElementById('U2-output'),
+            U3: document.getElementById('U3-output'),
+            U4: document.getElementById('U4-output'),
+            U5: document.getElementById('U5-output'),
+            StatusText: document.getElementById('status-text'),
+            StatusCard: document.getElementById('entry-status')
+        };
+
+        // Helper function to update text/color for logic gates
+        function updateGateOutput(element, value) {
+            element.textContent = value;
+            element.className = 'gate-output ' + (value === 1 ? 'signal-1' : 'signal-0');
+        }
+
+        // The core logic function (DLD Simulation)
+        function simulateLogic() {
+            // 1. Get Boolean Inputs (1/0)
+            const O1 = inputs.O1.checked ? 1 : 0;
+            const O0 = inputs.O0.checked ? 1 : 0;
+            const Correct_Time = inputs.Correct_Time.checked ? 1 : 0;
+            const Space_Available = inputs.Space_Available.checked ? 1 : 0;
+            const Not_Entered = inputs.Not_Entered.checked ? 1 : 0;
+
+            // Get Entered ID (E1 E0)
+            const E_value = document.querySelector('input[name="E1E0"]:checked').value;
+            const E1 = parseInt(E_value[0]);
+            const E0 = parseInt(E_value[1]);
+
+            // 2. Gate U1: XOR Gates (O1 vs E1) and (O0 vs E0)
+            // XOR outputs 1 if inputs are DIFFERENT
+            const U1A = O1 ^ E1; // U1:A
+            const U1B = O0 ^ E0; // U1:B
+            updateGateOutput(outputs.U1A, U1A);
+            updateGateOutput(outputs.U1B, U1B);
+
+            // 3. Gate U2 (ID_Match): This logic must output 1 only if U1A=0 AND U1B=0.
+            // Functionally: (NOT U1A) AND (NOT U1B) 
+            // OR equivalently: NOT (U1A OR U1B) -> NOR operation
+            const U2 = !(U1A || U1B) ? 1 : 0; // The ID_Match signal
+            updateGateOutput(outputs.U2, U2);
+
+            // 4. Gate U3: ID Match AND Correct Time
+            const U3 = U2 & Correct_Time;
+            updateGateOutput(outputs.U3, U3);
+
+            // 5. Gate U4: Space Available AND Not Entered
+            const U4 = Space_Available & Not_Entered;
+            updateGateOutput(outputs.U4, U4);
+
+            // 6. Gate U5 (Final Decision): U3 AND U4
+            const U5 = U3 & U4;
+            updateGateOutput(outputs.U5, U5);
+
+            // 7. Update Final Status Display
+            if (U5 === 1) {
+                outputs.StatusCard.style.backgroundColor = 'var(--color-granted)';
+                outputs.StatusText.textContent = 'ACCESS GRANTED';
+            } else {
+                outputs.StatusCard.style.backgroundColor = 'var(--color-denied)';
+                outputs.StatusText.textContent = 'ACCESS DENIED';
+            }
+
+            // Update human-readable status text (optional)
+            document.getElementById('time-status-text').textContent = Correct_Time ? 'Allowed' : 'Not Allowed';
+            document.getElementById('space-status-text').textContent = Space_Available ? 'Yes' : 'Full';
+            document.getElementById('entered-status-text').textContent = Not_Entered ? 'First Attempt' : 'Already In';
+        }
+
+        // Attach the simulation function to all input changes
+        Object.values(inputs).forEach(input => {
+            if (input.type === 'checkbox') {
+                input.addEventListener('change', simulateLogic);
+            } else {
+                input.addEventListener('change', simulateLogic);
+                const radioButtons = input.querySelectorAll('input[type="radio"]');
+                radioButtons.forEach(radio => radio.addEventListener('change', simulateLogic));
+            }
+        });
+
+        // Initial simulation on load
+        simulateLogic();
+    </script>
+</body>
+</html>
